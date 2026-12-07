@@ -50,7 +50,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v42",
+    version: "v43",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -66,7 +66,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v42",
+    version: "v43",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -93,11 +93,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v42", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v43", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v42",
+      version: "v43",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -147,7 +147,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v42", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v43", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -241,7 +241,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v42",
+    version: "v43",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -443,7 +443,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v42</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v43</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -470,16 +470,9 @@ var CALL_BEFORE_TAKEOFF = 120;
 var REPORT_BEFORE_TAKEOFF = 90;
 var CALL_BEFORE_REPORT = 120;
 var BLR_CLEAR_AFTER_ARRIVAL = 30;
-// Original scheduled A380 T5 report times. These stay fixed even if FICO or
-// FlightAware later shows a revised/delayed departure time.
-var ORIGINAL_REPORT_BY_FLIGHT = {
-  BA207: 7*60+25,
-  BA285: 8*60+15,
-  BA213: 12*60,
-  BA269: 12*60+35,
-  BA011: 16*60+55,
-  BA057: 18*60+50
-};
+// A380 T5 report is 90 minutes before the current FICO planned departure (PTD).
+// FlightAware estimated/revised departure times are live-status information only and
+// must never move the rostered report used by the FDP/BLR calculations.
 // Normal A380 operating flight-crew complements for this app. A380 rest is Class 1.
 var A380_CREW_BY_FLIGHT = { BA207:3, BA285:3, BA213:2, BA269:3, BA011:4, BA057:3 };
 var BLR_CONTINENTAL_US_DESTINATIONS = { MIA:true, SFO:true, BOS:true, LAX:true };
@@ -725,7 +718,6 @@ function minToBlock(mins){ mins = Math.abs(mins); return String(Math.floor(mins/
 function fmt(mins){ var plus = mins >= 1440 ? " +1" : ""; mins = ((mins % 1440) + 1440) % 1440; return String(Math.floor(mins/60)).padStart(2,"0") + String(mins%60).padStart(2,"0") + "Z" + plus; }
 function fmtShort(mins){ return fmt(mins).replace("Z",""); }
 function scheduledReportMins(f){
-  if (f && Object.prototype.hasOwnProperty.call(ORIGINAL_REPORT_BY_FLIGHT, f.flight)) return ORIGINAL_REPORT_BY_FLIGHT[f.flight];
   return f.schedTO - REPORT_BEFORE_TAKEOFF;
 }
 function londonLocalMinutesFromUtcMinutes(mins){
