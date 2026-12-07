@@ -50,7 +50,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v43",
+    version: "v44",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -66,7 +66,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v43",
+    version: "v44",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -93,11 +93,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v43", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v44", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v43",
+      version: "v44",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -147,7 +147,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v43", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v44", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -185,7 +185,8 @@ async function handleStatus(request, env) {
   const uncached = [];
 
   for (const flight of flights) {
-    const cached = await readCache(env, flight);
+    const forceFresh = Boolean(meta[flight] && meta[flight].forceFresh);
+    const cached = forceFresh ? null : await readCache(env, flight);
     if (cached) results[flight] = { ...cached, cache: "hit" };
     else uncached.push(flight);
   }
@@ -241,7 +242,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v43",
+    version: "v44",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -376,9 +377,16 @@ function classifyRecord(f) {
   if (s.includes("cancel")) return { status: "cancelled", label: "Cancelled", safe_by_status: true, confidence: "confirmed" };
   if (s.includes("divert")) return { status: "diverted", label: "Diverted", safe_by_status: true, confidence: "confirmed" };
 
-  const departedEvidence = Boolean(f.actual_off || f.actual_on || f.actual_in);
-  if (departedEvidence || s.includes("departed") || s.includes("airborne") || s.includes("en route") || s.includes("enroute") || s.includes("arrived") || s.includes("landed")) {
+  const airborneOrBeyond = Boolean(f.actual_off || f.actual_on || f.actual_in);
+  if (airborneOrBeyond || s.includes("airborne") || s.includes("en route") || s.includes("enroute") || s.includes("arrived") || s.includes("landed")) {
     return { status: "departed", label: "Departed", safe_by_status: true, confidence: "confirmed" };
+  }
+
+  // Gate departure/off-blocks is deliberately NOT treated as safe. An aircraft can
+  // return to stand for engineering/medical/operational reasons, so an HSB pilot
+  // may still become relevant if the remaining FDP/BLR/travel limits permit it.
+  if (f.actual_out || s.includes("departed")) {
+    return { status: "off_blocks", label: "Off blocks", safe_by_status: false, confidence: "confirmed" };
   }
 
   const scheduled = Date.parse(f.scheduled_out || f.scheduled_off || "");
@@ -426,7 +434,7 @@ h1{margin:0;font-size:1.65rem}.version{font-size:.78rem;background:#102742;color
 button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:#0b1a2b;color:#74b9ff;font-weight:900;font-size:.92rem}button.primary{background:#111;color:#fff;border-color:#333}button.danger{border-color:#765025;color:#ffc400}button:disabled{opacity:.72;cursor:wait}.refresh-spinner{display:inline-block;width:14px;height:14px;margin-right:7px;border:2px solid rgba(255,196,0,.32);border-top-color:#ffc400;border-radius:50%;vertical-align:-2px;animation:refresh-spin .75s linear infinite}@keyframes refresh-spin{to{transform:rotate(360deg)}}.parse-note{margin-top:8px;color:var(--muted);font-size:.82rem;line-height:1.35}
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:100%;min-width:1040px;border-collapse:collapse;font-size:.88rem}th,td{border-bottom:1px solid var(--line);padding:7px 5px;text-align:left;white-space:nowrap;vertical-align:middle}.center{text-align:center}.route{font-weight:900}.call-by-btn{border:0;cursor:pointer;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}th{background:#111922;color:#c9d1d9;font-size:.73rem;font-weight:900}td{color:#eef3f8}
 .badge{font-weight:900;border-radius:8px;display:inline-block;padding:3px 7px}.badge-green{background:rgba(65,212,90,.14);color:var(--green)}.badge-amber{background:rgba(255,196,0,.14);color:var(--amber)}.small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}
-.status-planned{color:var(--amber);font-weight:900}.status-delayed{color:var(--amber);font-weight:900}.status-action{color:var(--red);font-weight:900}.status-safe{color:var(--green);font-weight:900}.status-unknown{color:var(--grey);font-weight:900}.row-safe{background:rgba(65,212,90,.06)}.row-pre{background:rgba(88,166,255,.07)}.row-live{background:rgba(255,196,0,.06)}.row-critical{background:rgba(255,75,75,.12)}.row-departed{background:rgba(255,255,255,.035)}
+.status-planned{color:var(--amber);font-weight:900}.status-delayed{color:var(--amber);font-weight:900}.status-offblocks{color:#80bdff;font-weight:900}.status-action{color:var(--red);font-weight:900}.status-safe{color:var(--green);font-weight:900}.status-unknown{color:var(--grey);font-weight:900}.row-safe{background:rgba(65,212,90,.06)}.row-pre{background:rgba(88,166,255,.07)}.row-live{background:rgba(255,196,0,.06)}.row-critical{background:rgba(255,75,75,.12)}.row-departed{background:rgba(255,255,255,.035)}
 .dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-4px;box-shadow:inset 0 2px 3px rgba(255,255,255,.85),inset 0 -3px 5px rgba(0,0,0,.3),0 1px 4px rgba(0,0,0,.5)}.dot-green{background:linear-gradient(#83ff83,#0cad2a)}.dot-amber{background:linear-gradient(#ffd56a,#ff9800)}.dot-red{background:linear-gradient(#ff7777,#d60000)}.dot-blue{background:linear-gradient(#7db7ff,#1b64d8)}.dot-grey{background:linear-gradient(#eee,#9aa3ad)}
 .checks{display:flex;gap:6px}.check-link{display:inline-block;text-decoration:none;background:#05080c;border:1px solid #244b78;padding:5px 7px;border-radius:7px;font-size:.78rem;font-weight:900;line-height:1}.check-link.ba{color:#fff;border-color:#555}.check-link.lhr{color:#d8b4ff;border-color:#5b3f85}.check-link.fa{color:#74b9ff;border-color:#244b78}
 .legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;color:#c9d1d9;font-size:.82rem}.legend span{display:inline-flex;gap:6px;align-items:center}.note{padding:10px 12px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--line);line-height:1.35}
@@ -443,7 +451,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v43</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v44</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -452,7 +460,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <section class="card">
   <div class="table-scroll"><table><thead><tr><th></th><th>Flight</th><th>Route</th><th class="center">2hrs b4 Report</th><th>Report</th><th>T/O</th><th>Block</th><th>Call by</th><th>Status</th><th>Countdown</th><th>Checks</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="legend"><span><i class="dot dot-green"></i> Safe</span><span><i class="dot dot-amber"></i> Still callable &gt;30m</span><span><i class="dot dot-red"></i> Call deadline ≤30m</span><span><i class="dot dot-blue"></i> HSB not started</span><span><i class="dot dot-grey"></i> Unknown / refresh</span></div>
-  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by to open the FDP detail for that flight; the rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/New ETD is shown separately in Status. BA/LHR/FA open external checks.</div>
+  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by to open the FDP detail for that flight; the rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/New ETD is shown separately in Status. Off blocks means actual gate departure but remains potentially callable; only confirmed take-off/airborne makes the flight safe. BA/LHR/FA open external checks.</div>
 </section>
 </main>
 <script>
@@ -474,7 +482,7 @@ var BLR_CLEAR_AFTER_ARRIVAL = 30;
 // FlightAware estimated/revised departure times are live-status information only and
 // must never move the rostered report used by the FDP/BLR calculations.
 // Normal A380 operating flight-crew complements for this app. A380 rest is Class 1.
-var A380_CREW_BY_FLIGHT = { BA207:3, BA285:3, BA213:2, BA269:3, BA011:4, BA057:3 };
+var A380_CREW_BY_FLIGHT = { BA207:3, BA285:3, BA209:3, BA213:2, BA269:3, BA011:4, BA057:3 };
 var BLR_CONTINENTAL_US_DESTINATIONS = { MIA:true, SFO:true, BOS:true, LAX:true };
 function baseFdpTwoPilot(report){
   var m=((report%1440)+1440)%1440;
@@ -713,6 +721,22 @@ function serviceDayOffsetDays(){
   return Number.isFinite(target)?Math.round((target-today)/86400000):0;
 }
 function activeServiceDate(){ return flights.length && flights[0].serviceDate ? flights[0].serviceDate : todayIso(); }
+function scheduledDepartureEpochMs(f){
+  if(!f || !f.serviceDate || !Number.isFinite(f.schedTO))return null;
+  var bits=String(f.serviceDate).split("-").map(Number);
+  if(bits.length!==3 || bits.some(function(x){return !Number.isFinite(x);}))return null;
+  var mins=((f.schedTO%1440)+1440)%1440;
+  return Date.UTC(bits[0],bits[1]-1,bits[2],Math.floor(mins/60),mins%60);
+}
+function shouldForceFreshAero(f){
+  var sched=scheduledDepartureEpochMs(f);
+  if(sched===null)return false;
+  var fs=statuses[f.flight];
+  if(fs && fs.safe_by_status)return false;
+  // From one hour before STD onwards, a manual refresh bypasses the 10-minute KV
+  // cache so an actual gate departure or take-off is seen promptly.
+  return Date.now() >= sched - 60*60*1000;
+}
 function compactToMin(s){ s = digitsOnly(s).padStart(4, "0"); return Number(s.slice(0,2))*60 + Number(s.slice(2,4)); }
 function minToBlock(mins){ mins = Math.abs(mins); return String(Math.floor(mins/60)).padStart(2,"0") + ":" + String(mins%60).padStart(2,"0"); }
 function fmt(mins){ var plus = mins >= 1440 ? " +1" : ""; mins = ((mins % 1440) + 1440) % 1440; return String(Math.floor(mins/60)).padStart(2,"0") + String(mins%60).padStart(2,"0") + "Z" + plus; }
@@ -969,7 +993,7 @@ async function refreshStatus(){
       return;
     }
     var meta = {};
-    refreshable.forEach(function(f){ meta[f.flight] = { from: f.from, to: f.to, schedTO: f.schedTO, serviceDate: f.serviceDate || activeServiceDate() }; });
+    refreshable.forEach(function(f){ meta[f.flight] = { from: f.from, to: f.to, schedTO: f.schedTO, serviceDate: f.serviceDate || activeServiceDate(), forceFresh: shouldForceFreshAero(f) }; });
     var query = refreshable.map(function(f){ return f.flight; }).join(",");
     var res = await fetch("/api/status?flights=" + encodeURIComponent(query) + "&meta=" + encodeURIComponent(JSON.stringify(meta)), { cache: "no-store" });
     var data = await res.json();
@@ -1104,7 +1128,7 @@ function rowClassFor(f,state){
   if (f.fs && f.fs.status === "no_live_refresh") return "";
   return"row-live";
 }
-function statusClass(f,state){ var s=operationalStatus(f,state); if(s==="Planned")return"status-planned"; if(s==="Past ETD — refresh")return"status-unknown"; if(s==="Delayed")return"status-delayed"; if(s==="Safe"||s==="Departed"||s==="Cancelled"||s==="Diverted"||s===">19h from HSB"||s==="Too late")return"status-safe"; if(s==="Unknown")return"status-unknown"; return"status-live"; }
+function statusClass(f,state){ var s=operationalStatus(f,state); if(s==="Planned")return"status-planned"; if(s==="Past ETD — refresh")return"status-unknown"; if(s==="Delayed")return"status-delayed"; if(s==="Off blocks")return"status-offblocks"; if(s==="Safe"||s==="Departed"||s==="Cancelled"||s==="Diverted"||s===">19h from HSB"||s==="Too late")return"status-safe"; if(s==="Unknown")return"status-unknown"; return"status-live"; }
 function countdownText(f,state){
   if(isSafe(f,state))return"Safe";
   if(f.delta < 0)return"Expired";
