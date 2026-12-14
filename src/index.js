@@ -50,7 +50,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v44",
+    version: "v45",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -66,7 +66,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v44",
+    version: "v45",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -93,11 +93,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v44", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v45", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v44",
+      version: "v45",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -147,7 +147,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v44", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v45", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -242,7 +242,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v44",
+    version: "v45",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -451,7 +451,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v44</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v45</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -460,7 +460,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <section class="card">
   <div class="table-scroll"><table><thead><tr><th></th><th>Flight</th><th>Route</th><th class="center">2hrs b4 Report</th><th>Report</th><th>T/O</th><th>Block</th><th>Call by</th><th>Status</th><th>Countdown</th><th>Checks</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="legend"><span><i class="dot dot-green"></i> Safe</span><span><i class="dot dot-amber"></i> Still callable &gt;30m</span><span><i class="dot dot-red"></i> Call deadline ≤30m</span><span><i class="dot dot-blue"></i> HSB not started</span><span><i class="dot dot-grey"></i> Unknown / refresh</span></div>
-  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by to open the FDP detail for that flight; the rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/New ETD is shown separately in Status. Off blocks means actual gate departure but remains potentially callable; only confirmed take-off/airborne makes the flight safe. BA/LHR/FA open external checks.</div>
+  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by to open the FDP detail for that flight; the rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/ETD is shown in Status together with its FlightAware source. Off blocks means actual gate departure but remains potentially callable; only confirmed take-off/airborne makes the flight safe. BA/LHR/FA open external checks.</div>
 </section>
 </main>
 <script>
@@ -1136,14 +1136,24 @@ function countdownText(f,state){
 }
 function liveDepartureDetails(f){
   if (!f.fs || !f.fs.found) return "";
-  var scheduled = Date.parse(f.fs.scheduled_out || f.fs.scheduled_off || "");
-  var estimatedIso = f.fs.estimated_out || f.fs.estimated_off || "";
-  var estimated = Date.parse(estimatedIso);
-  if (!scheduled || !estimated || estimated <= scheduled) return "";
-  var delayMins = Math.max(1, Math.round((estimated - scheduled) / 60000));
-  var d = new Date(estimated);
-  var newEtd = String(d.getUTCHours()).padStart(2,"0") + String(d.getUTCMinutes()).padStart(2,"0") + "Z";
-  return "Delayed " + delayMins + "m · New ETD " + newEtd;
+
+  // Use the current FICO PTD as the fixed scheduled departure baseline.
+  // FlightAware's estimated_out/estimated_off is live-status information only;
+  // it must never move the rostered report time. This also avoids losing the
+  // revised ETD when AeroAPI's own scheduled timestamp is absent or differs.
+  var etd = estimatedDepartureMins(f);
+  if (etd === null) {
+    return f.fs.status === "delayed" ? "Delayed · FlightAware (ETD unavailable)" : "";
+  }
+
+  var delayMins = Math.max(0, etd - f.schedTO);
+  var dayOffset = Math.floor(etd / 1440) - Math.floor(f.schedTO / 1440);
+  var tod = ((etd % 1440) + 1440) % 1440;
+  var newEtd = String(Math.floor(tod / 60)).padStart(2,"0") + String(tod % 60).padStart(2,"0") + "Z" + (dayOffset > 0 ? "+" + dayOffset : "");
+
+  if (delayMins > 0) return "Delayed " + delayMins + "m · ETD " + newEtd + " · FlightAware";
+  if (f.fs.status === "delayed") return "Delayed · ETD " + newEtd + " · FlightAware";
+  return "";
 }
 function statusHtml(f,state){
   var op = operationalStatus(f,state);
