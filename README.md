@@ -1,10 +1,10 @@
-# HSB Reserve App v49
+# HSB Reserve App v51
 
-Changes from v48:
-- Keeps the inline Call-by/FDP panel compact.
-- Adds **Full BLR calculation →** beneath the inline summary.
-- Opens a dedicated per-flight calculation page showing the limiting rule, exact BLR references, Scheme comparison, HSB limits and worked arithmetic.
-- The full page includes Print / Share and Close controls.
-- No FDP, BLR, HSB, FlightAware, cache, or persistence calculation logic has changed from v48.
+Changes from v50:
+- Reworks the per-flight explanation page around a ready-to-read **What to say to Global Ops** script.
+- The script identifies the actual limiting rule rather than assuming BLR is always the reason.
+- BLR cases use industrial/Bidline wording; Scheme/OM A cases use Scheme FDP wording.
+- Adds a short, auditable maths proof beneath the script.
+- Keeps the compact inline FDP summary and all existing flight/HSB calculations unchanged.
 
 Deployment: replace `src/index.js` and `src/index.mjs` in the existing Worker repository. Other files do not need replacing.
