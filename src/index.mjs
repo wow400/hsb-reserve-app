@@ -1,6 +1,7 @@
 const MONTHLY_CAP_USD = 8.0;
 const COST_PER_FLIGHT_USD = 0.005;
 const CACHE_TTL_SECONDS = 600;
+const FICO_TEMPLATE_KEY = "fico-template:v1";
 
 const DEFAULT_FICO = `FLIGHT NO   FROM TO  PTD     ETD    PTA   ETA CFG  RGN  RMKS
 207    LHR-MIA 0855   P  @0   1830 P -20  A8J69 LEK
@@ -16,6 +17,7 @@ export default {
     if (url.pathname === "/api/debug") return handleDebug(env);
     if (url.pathname === "/api/usage") return handleUsage(env);
     if (url.pathname === "/api/session") return handleSession(request, env);
+    if (url.pathname === "/api/fico-template") return handleFicoTemplate(request, env);
     if (url.pathname === "/api/status") return handleStatus(request, env);
 
     return new Response(renderHtml(), {
@@ -50,7 +52,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v45",
+    version: "v46",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -66,7 +68,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v45",
+    version: "v46",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -93,11 +95,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v45", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v46", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v45",
+      version: "v46",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -147,7 +149,39 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v45", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v46", date: utcDateKey(), saved_at: nowIso });
+  }
+
+  return json({ ok: false, error: "Method not allowed" }, 405);
+}
+
+async function handleFicoTemplate(request, env) {
+  if (!env.USAGE_KV) {
+    return json({ ok: false, error: "Missing USAGE_KV binding" }, 500);
+  }
+
+  if (request.method === "GET") {
+    const stored = await env.USAGE_KV.get(FICO_TEMPLATE_KEY, "json");
+    return json({
+      ok: true,
+      version: "v46",
+      ficoText: stored && typeof stored.ficoText === "string" ? stored.ficoText : "",
+      saved_at: stored && stored.saved_at ? stored.saved_at : null
+    });
+  }
+
+  if (request.method === "POST") {
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ ok: false, error: "Invalid JSON body" }, 400);
+    }
+    const ficoText = body && typeof body.ficoText === "string" ? body.ficoText.slice(0, 20000).trim() : "";
+    if (!ficoText) return json({ ok: false, error: "Missing FICO text" }, 400);
+    const saved_at = new Date().toISOString();
+    await env.USAGE_KV.put(FICO_TEMPLATE_KEY, JSON.stringify({ ficoText, saved_at }));
+    return json({ ok: true, version: "v46", saved_at });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -242,7 +276,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v45",
+    version: "v46",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -451,7 +485,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v45</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v46</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -669,6 +703,7 @@ function crewDetailData(f,ci){
 }
 var COST_PER_FLIGHT_USD = 0.005;
 var STORAGE_KEY = "hsb-reserve-fico-current";
+var FICO_TEMPLATE_LOCAL_KEY = "hsb-reserve-fico-template";
 var HSB_START_KEY = "hsb-reserve-hsb-start";
 var HSB_END_KEY = "hsb-reserve-hsb-finish";
 var DEPARTED_STORE_KEY = "hsb-reserve-confirmed-airborne-v1";
@@ -802,6 +837,42 @@ function restoredConfirmedAirborne(f){
 }
 function alreadyConfirmedAirborne(f){
   return isConfirmedAirborneOrBeyond(statuses[f.flight]);
+}
+
+async function saveFicoTemplate(text){
+  text = compactFicoText(text);
+  if (!text) return;
+  try {
+    localStorage.setItem(FICO_TEMPLATE_LOCAL_KEY, text);
+    localStorage.setItem(STORAGE_KEY, text);
+  } catch (_) {}
+  try {
+    await fetch("/api/fico-template", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ficoText: text }),
+      cache: "no-store"
+    });
+  } catch (_) {}
+}
+async function loadFicoTemplateFromServer(){
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = controller ? setTimeout(function(){ controller.abort(); }, 2500) : null;
+  try {
+    var opts = { cache: "no-store" };
+    if (controller) opts.signal = controller.signal;
+    var res = await fetch("/api/fico-template", opts);
+    var data = await res.json();
+    if (data && data.ok && typeof data.ficoText === "string" && data.ficoText.trim()) return data.ficoText;
+  } catch (_) {
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  return null;
+}
+function parseAndStoreFico(){
+  parseAndRender();
+  saveFicoTemplate(byId("ficoInput").value);
 }
 
 function sessionSnapshot(){
@@ -1105,6 +1176,12 @@ function operationalStatus(f,state){
   if (f.cannotCoverFromThisHsb) return ">19h from HSB";
   if (f.tooLateFromThisHsb) return "Too late";
   if (state.hsbFinished || f.delta < 0) return "Safe";
+  // AeroAPI can retain a generic "Delayed" status even when its revised ETD
+  // is identical to the current FICO PTD. For this app that is not a delay.
+  if (f.fs && f.fs.status === "delayed") {
+    var sameOrEarlierEtd = estimatedDepartureMins(f);
+    if (sameOrEarlierEtd !== null && sameOrEarlierEtd <= f.schedTO) return "Planned";
+  }
   if (apiHasUsefulStatus(f)) return f.fs.label;
   if (f.fs && f.fs.status === "no_live_refresh" && scheduledEtdPassed(f,state)) return "Past ETD — refresh";
   if (state.now >= f.schedTO) return "Unknown";
@@ -1152,7 +1229,8 @@ function liveDepartureDetails(f){
   var newEtd = String(Math.floor(tod / 60)).padStart(2,"0") + String(tod % 60).padStart(2,"0") + "Z" + (dayOffset > 0 ? "+" + dayOffset : "");
 
   if (delayMins > 0) return "Delayed " + delayMins + "m · ETD " + newEtd + " · FlightAware";
-  if (f.fs.status === "delayed") return "Delayed · ETD " + newEtd + " · FlightAware";
+  // If FlightAware's ETD is the same as (or earlier than) the current FICO PTD,
+  // do not display a contradictory "Delayed" label.
   return "";
 }
 function statusHtml(f,state){
@@ -1242,7 +1320,7 @@ async function start(){
   // Paint a usable app immediately. Remote session restore must never block startup.
   byId("utcClock").textContent = utcNowText();
   parseAndRender();
-  byId("parseBtn").addEventListener("click", parseAndRender);
+  byId("parseBtn").addEventListener("click", parseAndStoreFico);
   byId("selectFicoBtn").addEventListener("click", function(){
     var box = byId("ficoInput");
     try { box.focus({ preventScroll:true }); } catch (_) { box.focus(); }
@@ -1279,6 +1357,7 @@ async function start(){
       localStorage.setItem(HSB_START_KEY, byId("hsbStart").value);
       localStorage.setItem(HSB_END_KEY, byId("hsbEnd").value);
       localStorage.setItem(STORAGE_KEY, byId("ficoInput").value);
+      if (byId("ficoInput").value.trim()) localStorage.setItem(FICO_TEMPLATE_LOCAL_KEY, byId("ficoInput").value);
     } catch (_) {}
     parseAndRender();
     restoreStatusesFromSession(remote);
@@ -1288,7 +1367,9 @@ async function start(){
     var savedEnd = localStorage.getItem(HSB_END_KEY);
     if (savedStart) byId("hsbStart").value = savedStart;
     if (savedEnd) byId("hsbEnd").value = savedEnd;
-    var saved = localStorage.getItem(STORAGE_KEY);
+    var savedTemplate = localStorage.getItem(FICO_TEMPLATE_LOCAL_KEY);
+    var saved = savedTemplate || localStorage.getItem(STORAGE_KEY);
+    if (!saved) saved = await loadFicoTemplateFromServer();
     if (saved) byId("ficoInput").value = saved;
     parseAndRender();
   }
