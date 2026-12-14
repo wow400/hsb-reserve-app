@@ -52,7 +52,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v46",
+    version: "v47",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -68,7 +68,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v46",
+    version: "v47",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -95,11 +95,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v46", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v47", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v46",
+      version: "v47",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -149,7 +149,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v46", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v47", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -164,7 +164,7 @@ async function handleFicoTemplate(request, env) {
     const stored = await env.USAGE_KV.get(FICO_TEMPLATE_KEY, "json");
     return json({
       ok: true,
-      version: "v46",
+      version: "v47",
       ficoText: stored && typeof stored.ficoText === "string" ? stored.ficoText : "",
       saved_at: stored && stored.saved_at ? stored.saved_at : null
     });
@@ -181,7 +181,7 @@ async function handleFicoTemplate(request, env) {
     if (!ficoText) return json({ ok: false, error: "Missing FICO text" }, 400);
     const saved_at = new Date().toISOString();
     await env.USAGE_KV.put(FICO_TEMPLATE_KEY, JSON.stringify({ ficoText, saved_at }));
-    return json({ ok: true, version: "v46", saved_at });
+    return json({ ok: true, version: "v47", saved_at });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -276,7 +276,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v46",
+    version: "v47",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -485,7 +485,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v46</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v47</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -1100,7 +1100,11 @@ function flightIdentity(f){
   return [f.flight, f.serviceDate || todayIso(), f.route, f.schedTO, f.schedArr, f.ficoCancelled ? "X" : ""].join("|");
 }
 function compactFicoText(text){
-  return String(text || "").split(/\\r?\\n/).filter(function(line){ return line.trim().length > 0; }).join("\\n");
+  return String(text || "")
+    .split(/\\r?\\n/)
+    .filter(function(line){ return line.trim().length > 0; })
+    .map(function(line){ return line.trimStart(); })
+    .join("\\n");
 }
 function parseAndRender(){
   var text = compactFicoText(byId("ficoInput").value);
