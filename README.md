@@ -1,10 +1,8 @@
-# HSB Reserve App v51
+# HSB Reserve App v52
 
-Changes from v50:
-- Reworks the per-flight explanation page around a ready-to-read **What to say to Global Ops** script.
-- The script identifies the actual limiting rule rather than assuming BLR is always the reason.
-- BLR cases use industrial/Bidline wording; Scheme/OM A cases use Scheme FDP wording.
-- Adds a short, auditable maths proof beneath the script.
-- Keeps the compact inline FDP summary and all existing flight/HSB calculations unchanged.
+Changes from v51:
+- HSB start and finish selectors now use whole-hour values only.
+- Any previously saved 15-minute HSB value is normalised to the corresponding whole hour when loaded.
+- All FDP, BLR, Scheme/OM A, FlightAware and Global Ops explanation logic is unchanged.
 
 Deployment: replace `src/index.js` and `src/index.mjs` in the existing Worker repository. Other files do not need replacing.
