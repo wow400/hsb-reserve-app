@@ -52,7 +52,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v52",
+    version: "v53",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -68,7 +68,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v52",
+    version: "v53",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -103,11 +103,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v52", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v53", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v52",
+      version: "v53",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -157,7 +157,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v52", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v53", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -172,7 +172,7 @@ async function handleFicoTemplate(request, env) {
     const stored = await env.USAGE_KV.get(FICO_TEMPLATE_KEY, "json");
     return json({
       ok: true,
-      version: "v52",
+      version: "v53",
       ficoText: stored && typeof stored.ficoText === "string" ? stored.ficoText : "",
       saved_at: stored && stored.saved_at ? stored.saved_at : null
     });
@@ -189,7 +189,7 @@ async function handleFicoTemplate(request, env) {
     if (!ficoText) return json({ ok: false, error: "Missing FICO text" }, 400);
     const saved_at = new Date().toISOString();
     await env.USAGE_KV.put(FICO_TEMPLATE_KEY, JSON.stringify({ ficoText, saved_at }));
-    return json({ ok: true, version: "v52", saved_at });
+    return json({ ok: true, version: "v53", saved_at });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -284,7 +284,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v52",
+    version: "v53",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -493,7 +493,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v52</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v53</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${hourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${hourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -828,7 +828,7 @@ function openFullBlrCalculation(f,ci){
   var proofHtml=r.proof.map(function(x){return "<li>"+escapeHtml(x)+"</li>";}).join("");
   var html="<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"+
     "<title>"+escapeHtml(title)+"</title><style>body{margin:0;background:#071018;color:#edf4fb;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif}main{max-width:900px;margin:0 auto;padding:24px 18px 60px}h1{font-size:1.55rem;margin:0 0 6px}.sub{color:#9fb0c0;margin:0 0 18px}.limit{background:#fff1ad;color:#111;border:1px solid #d6aa00;border-radius:10px;padding:12px 14px;font-weight:900;margin:0 0 18px}.script{background:#f7f8fb;color:#111;border-radius:14px;padding:18px;line-height:1.55;font-size:1.05rem}.script h2,.proof h2{margin:0 0 12px;font-size:1.15rem}.script .intro{font-weight:900;margin-bottom:10px}.script .speech{font-size:1.08rem}.proof{background:#102130;color:#edf4fb;border:1px solid #294054;border-radius:14px;padding:18px;margin-top:14px;line-height:1.5}.proof ul{margin:8px 0 0;padding-left:22px}.note{margin-top:14px;padding:12px 14px;border-radius:10px;background:#17232d;color:#c8d5df}.support{margin-top:14px;color:#9fb0c0;white-space:pre-wrap;font-size:.92rem}.actions{display:flex;gap:10px;margin:16px 0}.actions button{border:1px solid #476175;background:#102130;color:#fff;border-radius:9px;padding:9px 12px;font-weight:700} @media print{body{background:#fff;color:#000}main{max-width:none;padding:0}.actions{display:none}.script,.proof{border:1px solid #bbb;background:#fff;color:#000}.note{background:#fff;color:#000;border:1px solid #bbb}.sub,.support{color:#444}}</style></head><body><main>"+
-    "<h1>"+escapeHtml(title)+"</h1><p class='sub'>HSB Reserve App v52 · ready-to-read reason plus supporting rule check</p>"+
+    "<h1>"+escapeHtml(title)+"</h1><p class='sub'>HSB Reserve App v53 · ready-to-read reason plus supporting rule check</p>"+
     "<div class='limit'>"+escapeHtml(data.limiting)+"</div><div class='actions'><button onclick='window.print()'>Print / Share</button><button onclick='window.close()'>Close</button></div>"+
     "<div class='script'><h2>What to say to Global Ops</h2><div class='intro'>"+escapeHtml(r.intro)+"</div><div class='speech'>“"+escapeHtml(r.speech)+"”</div></div>"+
     "<div class='proof'><h2>Short proof</h2><ul>"+proofHtml+"</ul></div>"+
@@ -1482,7 +1482,13 @@ async function start(){
   byId("statusBtn").addEventListener("click", refreshStatus);
   byId("usageBtn").addEventListener("click", checkUsage);
   byId("hsbStart").addEventListener("input", function(){
-    localStorage.setItem(HSB_START_KEY, byId("hsbStart").value);
+    var startValue = byId("hsbStart").value;
+    var startMins = toMin(startValue);
+    var autoEndMins = (startMins + 8 * 60) % 1440;
+    var autoEndValue = String(Math.floor(autoEndMins / 60)).padStart(2,"0") + ":00";
+    byId("hsbEnd").value = autoEndValue;
+    localStorage.setItem(HSB_START_KEY, startValue);
+    localStorage.setItem(HSB_END_KEY, autoEndValue);
     render();
     queueSaveSession();
   });
