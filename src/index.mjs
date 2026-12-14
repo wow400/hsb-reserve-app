@@ -52,7 +52,7 @@ function roundMoney(n) {
 async function handleDebug(env) {
   return json({
     ok: true,
-    version: "v49",
+    version: "v51",
     has_usage_kv: !!env.USAGE_KV,
     has_flightaware_key: !!env.FLIGHTAWARE_API_KEY,
     cap_usd: MONTHLY_CAP_USD,
@@ -68,7 +68,7 @@ async function handleUsage(env) {
   const usage = await readUsage(env);
   return json({
     ok: true,
-    version: "v49",
+    version: "v51",
     month: monthKey(),
     cap_usd: MONTHLY_CAP_USD,
     used_usd: usage.cost_usd,
@@ -95,11 +95,11 @@ async function handleSession(request, env) {
   if (request.method === "GET") {
     const stored = await env.USAGE_KV.get(sessionKey(), "json");
     if (!stored || stored.date !== utcDateKey() || !stored.session) {
-      return json({ ok: true, version: "v49", date: utcDateKey(), session: null });
+      return json({ ok: true, version: "v51", date: utcDateKey(), session: null });
     }
     return json({
       ok: true,
-      version: "v49",
+      version: "v51",
       date: utcDateKey(),
       saved_at: stored.saved_at || null,
       session: stored.session
@@ -149,7 +149,7 @@ async function handleSession(request, env) {
       session: clean
     }), { expirationTtl: 60 * 60 * 24 * 3 });
 
-    return json({ ok: true, version: "v49", date: utcDateKey(), saved_at: nowIso });
+    return json({ ok: true, version: "v51", date: utcDateKey(), saved_at: nowIso });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -164,7 +164,7 @@ async function handleFicoTemplate(request, env) {
     const stored = await env.USAGE_KV.get(FICO_TEMPLATE_KEY, "json");
     return json({
       ok: true,
-      version: "v49",
+      version: "v51",
       ficoText: stored && typeof stored.ficoText === "string" ? stored.ficoText : "",
       saved_at: stored && stored.saved_at ? stored.saved_at : null
     });
@@ -181,7 +181,7 @@ async function handleFicoTemplate(request, env) {
     if (!ficoText) return json({ ok: false, error: "Missing FICO text" }, 400);
     const saved_at = new Date().toISOString();
     await env.USAGE_KV.put(FICO_TEMPLATE_KEY, JSON.stringify({ ficoText, saved_at }));
-    return json({ ok: true, version: "v49", saved_at });
+    return json({ ok: true, version: "v51", saved_at });
   }
 
   return json({ ok: false, error: "Method not allowed" }, 405);
@@ -276,7 +276,7 @@ async function handleStatus(request, env) {
 
   return json({
     ok: true,
-    version: "v49",
+    version: "v51",
     source: "flightaware_aeroapi",
     updated: new Date().toISOString(),
     used_usd: usage.cost_usd,
@@ -485,7 +485,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <body>
 <main class="app">
 <section class="header">
-  <div><h1>HSB Reserve App <span class="version">v49</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
+  <div><h1>HSB Reserve App <span class="version">v51</span></h1><p class="sub">All times in Zulu (Z). Manual FlightAware refresh only. Monthly app cap: $8.</p><p class="sub" id="headerUsage">AeroAPI guard loading...</p><p class="sub" id="liveLine">Not refreshed</p></div>
   <div><div class="controls"><div class="control"><label for="hsbStart">HSB start</label><select id="hsbStart">${quarterHourOptions("12:00")}</select></div><div class="control"><label for="hsbEnd">HSB finish</label><select id="hsbEnd">${quarterHourOptions("20:00")}</select></div><div class="control"><label>UTC</label><div class="clock" id="utcClock">----Z</div></div></div><p class="sub" style="text-align:right;margin-top:8px"><strong>A380 FICO departures: DP LHR a8</strong></p></div>
 </section>
 <div id="errorBox" class="errorbox"></div>
@@ -494,7 +494,7 @@ button{border:1px solid #244b78;border-radius:10px;padding:11px 12px;background:
 <section class="card">
   <div class="table-scroll"><table><thead><tr><th></th><th>Flight</th><th>Route</th><th class="center">2hrs b4 Report</th><th>Report</th><th>T/O</th><th>Block</th><th>Call by</th><th>Status</th><th>Countdown</th><th>Checks</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="legend"><span><i class="dot dot-green"></i> Safe</span><span><i class="dot dot-amber"></i> Still callable &gt;30m</span><span><i class="dot dot-red"></i> Call deadline ≤30m</span><span><i class="dot dot-blue"></i> HSB not started</span><span><i class="dot dot-grey"></i> Unknown / refresh</span></div>
-  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by for the short FDP summary; use Full BLR calculation for the complete rule references and arithmetic. The rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/ETD is shown in Status together with its FlightAware source. Off blocks means actual gate departure but remains potentially callable; only confirmed take-off/airborne makes the flight safe. BA/LHR/FA open external checks.</div>
+  <div class="note">2hrs b4 Report = Heathrow local time (lower-case l), two hours before the original scheduled report. Report stays tied to the original rostered departure and does not move with delays/revised ETDs. Report/T/O are Zulu. Call by = latest useful contact time after the original/augmented crew BLR limit, your Scheme/OM A HSB limit, BLR 19h limit, two-hour travel time and HSB finish are all applied. For these six A380 trips the app uses BLR Box A for 2 crew, Box C (+3h) for 3 crew and Box D to Scheme for 4 crew; BLR FDP includes the 30-minute clear after arrival. Tap Call by for the short FDP summary; use What to say to Global Ops for a plain-English, rule-referenced explanation of the actual limiting reason. The rule that actually limits Call by is highlighted. Green = safe/no longer callable. Amber = still callable with more than 30m remaining. Red = call deadline within 30m. Grey = live status unknown or refresh needed. Delay/ETD is shown in Status together with its FlightAware source. Off blocks means actual gate departure but remains potentially callable; only confirmed take-off/airborne makes the flight safe. BA/LHR/FA open external checks.</div>
 </section>
 </main>
 <script>
@@ -678,80 +678,115 @@ function callLimiterDetailedLabel(limiter){
   if(m)return blrCrewRuleLabel(Number(m[1]));
   return limiter;
 }
+function limiterBasis(limiter){
+  if(limiter==="BLR 19h")return {kind:"BLR",rule:"BLR 4.3.4.3",title:"HSB elapsed-time limit"};
+  if(limiter==="HSB finish")return {kind:"BLR",rule:"BLR 4.3.4.2",title:"HSB contact window"};
+  if(limiter==="Scheme / OM A")return {kind:"SCHEME",rule:"OM A 7.14.2 / 7.9.4",title:"HSB-adjusted Scheme FDP"};
+  var m=String(limiter||"").match(/^(2|3|4) crew BLR$/);
+  if(m){ var crew=Number(m[1]); return {kind:"BLR",rule:blrCrewRuleLabel(crew),title:crew+"-crew industrial FDP limit"}; }
+  var sm=String(limiter||"").match(/^(2|3|4) crew Scheme$/);
+  if(sm){ var sc=Number(sm[1]); return {kind:"SCHEME",rule:"OM A 7.9.4",title:sc+"-crew Scheme FDP limit"}; }
+  return {kind:"LIMIT",rule:String(limiter||"Applicable operating limit"),title:"operating limit"};
+}
+function nowRelativeToServiceMinutes(f){
+  var d=new Date();
+  var now=d.getUTCHours()*60+d.getUTCMinutes();
+  if(typeof f.schedTO==="number"){
+    while(now < f.schedTO-12*60)now+=1440;
+    while(now > f.schedTO+36*60)now-=1440;
+  }
+  return now;
+}
+function reasonTranscriptData(f,ci){
+  var ai=f.augmentationInfo;
+  var basis=limiterBasis(f.callLimiter);
+  var callBy=f.callBy;
+  var now=nowRelativeToServiceMinutes(f);
+  var past=now>callBy;
+  var intro=past ? "If Global Ops call now:" : "If Global Ops call after "+fmt(callBy)+":";
+  var speech=[];
+  var proof=[];
+
+  if(f.callLimiter==="BLR 19h" && ai){
+    speech.push("I’m on home standby from "+fmt(f.hsbStartForDetail)+" to "+fmt(f.hsbEndForDetail)+". I can’t accept "+f.flight+" if the call is after "+fmt(callBy)+" because BLR 4.3.4.3 limits the elapsed time from the start of HSB until 30 minutes after arrival to 19½ hours.");
+    speech.push("The block is "+minToBlock(f.block)+", so my latest permitted departure is "+fmt(ai.blrLatest)+": "+fmt(f.hsbStartForDetail)+" + 19:00 to chocks − "+minToBlock(f.block)+" = "+fmt(ai.blrLatest)+".");
+    speech.push("BLR 4.3.4.1 gives me up to two hours from contact to reach the base car park, so the latest useful call is "+fmt(callBy)+". A later call cannot get me to Heathrow and complete the flight within BLR 4.3.4.3. That would be outside my agreed Bidline limits, so I’m not available to operate this flight from this HSB.");
+    proof.push("BLR 4.3.4.3: HSB start → 30 minutes after arrival ≤ 19:30.");
+    proof.push("Therefore chocks must be within 19:00 of HSB start.");
+    proof.push(fmt(f.hsbStartForDetail)+" + 19:00 − "+minToBlock(f.block)+" block = "+fmt(ai.blrLatest)+" latest departure.");
+    proof.push(fmt(ai.blrLatest)+" − 2:00 travel = "+fmt(callBy)+" latest useful call.");
+  }else if(f.callLimiter==="HSB finish"){
+    speech.push("My home standby finishes at "+fmt(f.hsbEndForDetail)+". BLR 4.3.4.2 says I may be called for a later report, but I must be contacted during the standby period.");
+    speech.push("So once "+fmt(f.hsbEndForDetail)+" has passed, I can’t be newly assigned "+f.flight+" from this HSB. That is the limiting Bidline rule.");
+    proof.push("BLR 4.3.4.2: contact must occur during HSB.");
+    proof.push("HSB finish = "+fmt(f.hsbEndForDetail)+" → latest new call = "+fmt(f.hsbEndForDetail)+".");
+  }else if(f.callLimiter==="Scheme / OM A" && ai){
+    var dep=ai.usableLatest;
+    var contact=Math.min(dep-CALL_BEFORE_TAKEOFF,f.hsbEndForDetail);
+    var counted=countedHsbForScheme(f.hsbStartForDetail,dep,contact);
+    var reduction=Math.max(0,counted-8*60);
+    var available=Math.max(0,ci.augmentedFdp-reduction);
+    speech.push("I can’t accept "+f.flight+" after "+fmt(callBy)+" because my limiting rule is the BA Scheme / OM A, not the Bidline 19½-hour rule.");
+    speech.push("For an augmented A380 duty, OM A 7.14.2 reduces the available FDP once the counted HSB exceeds eight hours. At the limiting point, the counted HSB is "+minToBlock(counted)+", so the FDP reduction is "+minToBlock(reduction)+". That leaves "+minToBlock(available)+" of FDP against a block of "+minToBlock(f.block)+".");
+    speech.push("The latest departure that remains within the Scheme is therefore "+fmt(dep)+". Allowing the two-hour HSB response time gives a latest useful call of "+fmt(callBy)+". A later assignment would exceed the applicable Scheme/OM A FDP limit, so I cannot operate it.");
+    proof.push("OM A 7.9.4 augmented Class 1 FDP = "+minToBlock(ci.augmentedFdp)+" before any HSB reduction.");
+    proof.push("OM A 7.14.2: counted HSB "+minToBlock(counted)+" − 8:00 = "+minToBlock(reduction)+" FDP reduction.");
+    proof.push(minToBlock(ci.augmentedFdp)+" − "+minToBlock(reduction)+" = "+minToBlock(available)+" available FDP.");
+    proof.push("Latest Scheme departure = "+fmt(dep)+"; minus 2:00 travel = "+fmt(callBy)+" latest useful call.");
+  }else{
+    var crewMatch=String(f.callLimiter||"").match(/^(2|3|4) crew BLR$/);
+    var schemeMatch=String(f.callLimiter||"").match(/^(2|3|4) crew Scheme$/);
+    if(crewMatch && ai){
+      var c=Number(crewMatch[1]);
+      var fdp=(c===ci.crew?ci.blrOriginalFdp:ci.blrAugmentedFdp);
+      var latest=(c===ci.crew?ci.blrOriginalLatest:ci.blrAugmentedLatest);
+      speech.push("I can’t accept "+f.flight+" after "+fmt(callBy)+" because the limiting rule is "+blrCrewRuleLabel(c)+" for a "+c+"-pilot crew.");
+      speech.push("The applicable BLR FDP is "+minToBlock(fdp)+". BLR FDP includes the 30 minutes after arrival, so the latest departure is "+fmt(ci.report)+" report + "+minToBlock(fdp)+" FDP − "+minToBlock(f.block)+" block − 0:30 = "+fmt(latest)+".");
+      speech.push("With up to two hours to reach the base car park under BLR 4.3.4.1, the latest useful call is "+fmt(callBy)+". A later call cannot produce a departure within the applicable Bidline FDP limit, so I’m not available to operate it from this HSB.");
+      proof.push(blrCrewRuleLabel(c)+": applicable FDP = "+minToBlock(fdp)+".");
+      proof.push(fmt(ci.report)+" + "+minToBlock(fdp)+" − "+minToBlock(f.block)+" − 0:30 = "+fmt(latest)+" latest departure.");
+      proof.push(fmt(latest)+" − 2:00 travel = "+fmt(callBy)+" latest useful call.");
+    }else if(schemeMatch && ai){
+      var sc=Number(schemeMatch[1]);
+      var sfdp=(sc===ci.crew?ci.maxFdp:ci.augmentedFdp);
+      var slatest=(sc===ci.crew?ci.latest:ci.augmentedLatest);
+      speech.push("I can’t accept "+f.flight+" after "+fmt(callBy)+" because the limiting rule is the "+sc+"-pilot BA Scheme / OM A FDP limit.");
+      speech.push("The maximum FDP is "+minToBlock(sfdp)+" and the block is "+minToBlock(f.block)+", giving a latest departure of "+fmt(slatest)+". Allowing the two-hour HSB response time gives a latest useful call of "+fmt(callBy)+".");
+      speech.push("A later assignment would exceed the applicable Scheme/OM A FDP limit, so I cannot operate it.");
+      proof.push("OM A 7.9.4: "+sc+"-pilot Class 1 max FDP = "+minToBlock(sfdp)+".");
+      proof.push(fmt(ci.report)+" + "+minToBlock(sfdp)+" − "+minToBlock(f.block)+" = "+fmt(slatest)+" latest departure.");
+      proof.push(fmt(slatest)+" − 2:00 travel = "+fmt(callBy)+" latest useful call.");
+    }else{
+      speech.push("The app identifies "+callLimiterDetailedLabel(f.callLimiter)+" as the limiting rule for "+f.flight+". The latest useful call is "+fmt(callBy)+". After that point I cannot reach Heathrow and operate the flight within the applicable limit.");
+      proof.push("Limiting rule: "+callLimiterDetailedLabel(f.callLimiter)+".");
+      proof.push("Latest useful call: "+fmt(callBy)+".");
+    }
+  }
+
+  if(past){
+    speech.unshift("It is now "+utcNowText()+" and the latest useful call for this flight was "+fmt(callBy)+".");
+  }
+  var legalNote=(basis.kind==="BLR")
+    ? "This is an industrial/Bidline restriction. The BLRs define a Scheme breach as an ‘Illegality’; a duty that does not meet the Bidline Rules is an ‘Invalid Duty’."
+    : (basis.kind==="SCHEME" ? "This is a BA Scheme / OM A FDP restriction, not merely an industrial preference." : "This is the applicable operating restriction identified by the app.");
+
+  return {intro:intro,speech:speech.join(" "),proof:proof,legalNote:legalNote,basis:basis,past:past};
+}
 function fullCrewDetailData(f,ci){
+  var reason=reasonTranscriptData(f,ci);
   var ai=f.augmentationInfo;
   var localReport=londonLocalMinutesFromUtcMinutes(ci.report);
   var reportBand=blrReportBand(localReport);
   var region=blrRegionLabel(f);
-  var lines=[
-    f.flight+" "+f.route+" — original crew "+ci.crew+" pilots",
-    "Original report: "+fmt(ci.report)+" ("+londonLocalCompactFromUtcMinutes(ci.report)+")",
-    "Block: "+minToBlock(f.block),
-    "",
-    "BLR CALCULATION — ORIGINAL CREW",
-    "BLR 10.3.2.1: LHR → "+region+", 1 sector, report in "+reportBand+" → Box A = "+minToBlock(ci.boxA)+"."
-  ];
-
-  if(ci.crew===2){
-    lines.push("2 pilots use Box A. BLR FDP = "+minToBlock(ci.blrOriginalFdp)+".");
-  }else if(ci.crew===3){
-    lines.push("BLR 10.3.2.7 (Box C): 3 pilots = Box A + 3:00, capped by Scheme → "+minToBlock(ci.blrOriginalFdp)+" FDP.");
-  }else{
-    lines.push("BLR 10.3.2.8 (Box D): 4 pilots may operate above Box A +3:00 up to the BA Scheme → "+minToBlock(ci.blrOriginalFdp)+" FDP.");
-  }
-  lines.push("BLR Section 1 FDP definition: FDP runs from report until 0:30 after arrival.");
-  lines.push("Math: "+fmt(ci.report)+" + "+minToBlock(ci.blrOriginalFdp)+" FDP − "+minToBlock(f.block)+" block − 0:30 clear = "+fmt(ci.blrOriginalLatest)+" latest departure.");
-  lines.push("Scheme / OM A latest departure for the same crew: "+fmt(ci.latest)+".");
-  lines.push("Original operating limit = earlier of BLR and Scheme = "+fmt(ci.originalOperationalLatest)+" ("+ci.originalLimiter+").");
-
-  if(ci.crew===4){
-    lines.push("", "ADDING AN HSB PILOT");
-    lines.push("Already 4 pilots — a fifth pilot does not move the 4-crew Box D / Scheme limit.");
-  }else if(ai){
-    lines.push("", "ADDING YOU FROM HSB — "+ci.augmentedCrew+" PILOTS");
-    if(ci.augmentedCrew===3){
-      lines.push("BLR 10.3.2.7 (Box C): Box A "+minToBlock(ci.boxA)+" + 3:00 = "+minToBlock(ci.blrAugmentedFdp)+" FDP (subject to Scheme cap).");
-    }else{
-      lines.push("BLR 10.3.2.8 (Box D): 4 pilots may operate up to the BA Scheme; Scheme FDP here = "+minToBlock(ci.augmentedFdp)+".");
-    }
-    lines.push("BLR math: "+fmt(ci.report)+" + "+minToBlock(ci.blrAugmentedFdp)+" − "+minToBlock(f.block)+" block − 0:30 = "+fmt(ci.blrAugmentedLatest)+" latest departure.");
-    lines.push("Scheme / OM A "+ci.augmentedCrew+"-crew latest departure: "+fmt(ci.augmentedLatest)+".");
-  }
-
+  var support=[];
+  support.push("Flight: "+f.flight+" "+f.route+" · original crew "+ci.crew+" pilots");
+  support.push("Report "+fmt(ci.report)+" · block "+minToBlock(f.block)+" · HSB "+fmt(f.hsbStartForDetail)+"–"+fmt(f.hsbEndForDetail));
+  support.push("Original crew operating limit: "+fmt(ci.originalOperationalLatest)+" ("+ci.originalLimiter+").");
   if(ai){
-    lines.push("", "YOUR HSB LIMIT");
-    lines.push("BLR 4.3.4.3: from HSB start until 0:30 after arrival must not exceed 19:30.");
-    lines.push("Equivalent for chocks: arrival must be within 19:00 of HSB start.");
-    lines.push("Math: "+fmt(f.hsbStartForDetail)+" HSB start + 19:00 − "+minToBlock(f.block)+" block = "+fmt(ai.blrLatest)+" latest departure under BLR 4.3.4.3.");
-    if(ai.limiter==="Scheme / OM A"){
-      lines.push("Your HSB-adjusted Scheme / OM A ceiling is earlier: "+fmt(ai.schemeLatest)+".");
-    }
-    lines.push("BLR 4.3.4.1: you must be able to reach the normal Base Car Park within 2:00 of contact.");
-    var contactFromDeparture=ai.usableLatest-CALL_BEFORE_TAKEOFF;
-    lines.push("Travel math: "+fmt(ai.usableLatest)+" usable departure − 2:00 travel = "+fmt(contactFromDeparture)+" latest contact from the operating limits.");
-    lines.push("BLR 4.3.4.2: you must be contacted during HSB; HSB finishes "+fmt(f.hsbEndForDetail)+".");
-    lines.push("Call by = earlier of "+fmt(contactFromDeparture)+" and HSB finish "+fmt(f.hsbEndForDetail)+" = "+fmt(f.callBy)+".");
-    if(ai.extension>0){
-      lines.push("", "RESULT: adding you moves the usable departure from "+fmt(ci.originalOperationalLatest)+" to "+fmt(ai.usableLatest)+" (extension +"+dur(ai.extension)+").");
-    }else if(ci.crew<4){
-      lines.push("", "RESULT: adding you does not create a later departure than the original crew's operating limit ("+fmt(ci.originalOperationalLatest)+"). You could still be used as a replacement within your own HSB limits.");
-    }else{
-      lines.push("", "RESULT: no FDP extension — the flight is already 4 crew; an HSB call would be replacement cover only.");
-    }
+    support.push("With HSB pilot: usable latest departure "+fmt(ai.usableLatest)+"; latest useful call "+fmt(f.callBy)+".");
   }
-
-  if(f.tooLateFromThisHsb){
-    lines.push("Earliest HSB arrival: "+fmt(f.hsbStartForDetail+CALL_BEFORE_TAKEOFF)+" — later than the usable departure limit, so this flight cannot use you from this HSB.");
-  }
-
-  var limitingLabel=callLimiterDetailedLabel(f.callLimiter);
-  var limiting;
-  if(f.tooLateFromThisHsb){
-    limiting="LIMITING: "+limitingLabel+" → latest useful call "+fmt(f.callBy)+" is before HSB starts "+fmt(f.hsbStartForDetail);
-  }else{
-    limiting="LIMITING: "+limitingLabel+" → Call by "+fmt(f.callBy);
-  }
-  return {text:lines.join("\\n"),limiting:limiting};
+  support.push("BLR Box A basis: LHR → "+region+", 1 sector, report "+reportBand+" = "+minToBlock(ci.boxA)+".");
+  return {reason:reason,support:support.join("\\n"),limiting:"LIMITING: "+callLimiterDetailedLabel(f.callLimiter)+" → Call by "+fmt(f.callBy)};
 }
 
 function crewDetailData(f,ci){
@@ -778,14 +813,19 @@ function escapeHtml(s){
 }
 function openFullBlrCalculation(f,ci){
   var data=fullCrewDetailData(f,ci);
-  var title=f.flight+" — why Call by is "+fmt(f.callBy);
+  var r=data.reason;
+  var title=f.flight+" — reason / rule explanation";
   var w=window.open("","_blank");
-  if(!w){ alert("Your browser blocked the calculation page. Allow pop-ups for this app and try again."); return; }
+  if(!w){ alert("Your browser blocked the explanation page. Allow pop-ups for this app and try again."); return; }
+  var proofHtml=r.proof.map(function(x){return "<li>"+escapeHtml(x)+"</li>";}).join("");
   var html="<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"+
-    "<title>"+escapeHtml(title)+"</title><style>body{margin:0;background:#071018;color:#edf4fb;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif}main{max-width:900px;margin:0 auto;padding:24px 18px 60px}h1{font-size:1.55rem;margin:0 0 6px}.sub{color:#9fb0c0;margin:0 0 18px}.limit{background:#fff1ad;color:#111;border:1px solid #d6aa00;border-radius:10px;padding:12px 14px;font-weight:900;margin:0 0 18px}.calc{background:#f7f8fb;color:#111;border-radius:14px;padding:18px;white-space:pre-wrap;line-height:1.48;font-size:1rem}.actions{display:flex;gap:10px;margin:16px 0}.actions button{border:1px solid #476175;background:#102130;color:#fff;border-radius:9px;padding:9px 12px;font-weight:700} @media print{body{background:#fff;color:#000}main{max-width:none;padding:0}.actions{display:none}.calc{border:1px solid #bbb}.sub{color:#444}}</style></head><body><main>"+
-    "<h1>"+escapeHtml(title)+"</h1><p class='sub'>HSB Reserve App v49 · worked BLR / Scheme calculation</p>"+
+    "<title>"+escapeHtml(title)+"</title><style>body{margin:0;background:#071018;color:#edf4fb;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif}main{max-width:900px;margin:0 auto;padding:24px 18px 60px}h1{font-size:1.55rem;margin:0 0 6px}.sub{color:#9fb0c0;margin:0 0 18px}.limit{background:#fff1ad;color:#111;border:1px solid #d6aa00;border-radius:10px;padding:12px 14px;font-weight:900;margin:0 0 18px}.script{background:#f7f8fb;color:#111;border-radius:14px;padding:18px;line-height:1.55;font-size:1.05rem}.script h2,.proof h2{margin:0 0 12px;font-size:1.15rem}.script .intro{font-weight:900;margin-bottom:10px}.script .speech{font-size:1.08rem}.proof{background:#102130;color:#edf4fb;border:1px solid #294054;border-radius:14px;padding:18px;margin-top:14px;line-height:1.5}.proof ul{margin:8px 0 0;padding-left:22px}.note{margin-top:14px;padding:12px 14px;border-radius:10px;background:#17232d;color:#c8d5df}.support{margin-top:14px;color:#9fb0c0;white-space:pre-wrap;font-size:.92rem}.actions{display:flex;gap:10px;margin:16px 0}.actions button{border:1px solid #476175;background:#102130;color:#fff;border-radius:9px;padding:9px 12px;font-weight:700} @media print{body{background:#fff;color:#000}main{max-width:none;padding:0}.actions{display:none}.script,.proof{border:1px solid #bbb;background:#fff;color:#000}.note{background:#fff;color:#000;border:1px solid #bbb}.sub,.support{color:#444}}</style></head><body><main>"+
+    "<h1>"+escapeHtml(title)+"</h1><p class='sub'>HSB Reserve App v51 · ready-to-read reason plus supporting rule check</p>"+
     "<div class='limit'>"+escapeHtml(data.limiting)+"</div><div class='actions'><button onclick='window.print()'>Print / Share</button><button onclick='window.close()'>Close</button></div>"+
-    "<div class='calc'>"+escapeHtml(data.text)+"</div></main></body></html>";
+    "<div class='script'><h2>What to say to Global Ops</h2><div class='intro'>"+escapeHtml(r.intro)+"</div><div class='speech'>“"+escapeHtml(r.speech)+"”</div></div>"+
+    "<div class='proof'><h2>Short proof</h2><ul>"+proofHtml+"</ul></div>"+
+    "<div class='note'>"+escapeHtml(r.legalNote)+"</div>"+
+    "<div class='support'>"+escapeHtml(data.support)+"</div></main></body></html>";
   w.document.open(); w.document.write(html); w.document.close();
 }
 var COST_PER_FLIGHT_USD = 0.005;
@@ -1387,7 +1427,7 @@ function render(){
     detailText.className="crew-detail-text";
     detailText.textContent=data.text;
     var fullBtn=document.createElement("button");
-    fullBtn.type="button"; fullBtn.className="full-calc-btn"; fullBtn.textContent="Full BLR calculation →";
+    fullBtn.type="button"; fullBtn.className="full-calc-btn"; fullBtn.textContent="What to say to Global Ops →";
     fullBtn.addEventListener("click",function(){ openFullBlrCalculation(row,row.crewInfo); });
     close.addEventListener("click",function(){ selectedCrewFlight=null; render(); });
     detail.appendChild(close); detail.appendChild(limiting); detail.appendChild(detailText); detail.appendChild(fullBtn); detailCell.appendChild(detail); detailRow.appendChild(detailCell);
